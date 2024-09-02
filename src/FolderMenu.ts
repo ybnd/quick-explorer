@@ -5,6 +5,7 @@ import { ContextMenu } from "./ContextMenu";
 import { around } from "monkey-around";
 import { onElement, windowForDom } from "@ophidian/core";
 import { fileIcon, folderNoteFor, previewIcons, sortedFiles } from "./file-info";
+import { getSettings } from './quick-explorer';
 
 declare module "obsidian" {
     interface HoverPopover {
@@ -40,7 +41,7 @@ interface HoverEditor extends HoverPopover {
 
 
 // Global auto preview mode
-let autoPreview = false
+let autoPreview = true
 
 export class FolderMenu extends PopupMenu implements HoverParent {
 
@@ -73,8 +74,13 @@ export class FolderMenu extends PopupMenu implements HoverParent {
             startDrag(this.app, target.dataset.filePath, event);
         });
 
+        console.log(`FolderMenu.constructor()`, (this.app as any).plugins.plugins['quick-explorer']); // todo: remove this
+        (this.app as any).plugins.plugins['quick-explorer'].loadSettings().then(() => {
+          autoPreview = getSettings(this.app).autoPreview;
+        })
+
         // When we unload, reactivate parent menu's hover, if needed
-        this.register(() => { autoPreview && this.parent instanceof FolderMenu && this.parent.showPopover(); })
+        this.register(() => { getSettings(this.app).autoPreview && this.parent instanceof FolderMenu && this.parent.showPopover(); })
 
 
 
@@ -131,7 +137,7 @@ export class FolderMenu extends PopupMenu implements HoverParent {
                 }
             }
         } else {
-            if (!autoPreview) { autoPreview = true; this.showPopover(); }
+            if (!autoPreview) { autoPreview = true; this.showPopover(); }  // todo: what the hell?
             // No preview, just go to next or previous item
             else if (direction > 0) this.onArrowDown(event); else this.onArrowUp(event);
         }

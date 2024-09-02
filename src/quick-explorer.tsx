@@ -5,6 +5,7 @@ import {Explorer, hoverSource} from "./Explorer";
 import "./redom-jsx";
 import "./styles.scss"
 import { navigateFile } from "./file-info";
+import { App } from 'obsidian';
 
 declare module "obsidian" {
     interface Workspace {
@@ -16,6 +17,14 @@ declare module "obsidian" {
     }
 }
 
+export interface Settings {
+  autoPreview: boolean;
+}
+
+export function getSettings(app: App): Settings {
+  return (app as any).plugins.plugins['quick-explorer'].settings;
+}
+
 export default class QE extends Plugin {
     statusbarItem: HTMLElement
 
@@ -23,14 +32,26 @@ export default class QE extends Plugin {
     explorers = this.use(Explorer).watch();
     ss = this.use(StyleSettings);
 
+    settings: Settings;
+
     updateCurrent(leaf = this.app.workspace.activeLeaf, file = this.app.workspace.getActiveFile()) {
         if (isLeafAttached(leaf)) this.explorers.forLeaf(leaf).update(file);
     }
 
-    onload() {
+    async loadSettings() {
+      this.settings = Object.assign({}, { autoPreview: true }, await this.loadData())
+    }
+
+    async saveSettings() {
+      await this.saveData(this.settings);
+    }
+
+    async onload() {
         this.app.workspace.registerHoverLinkSource(hoverSource, {
             display: 'Quick Explorer', defaultMod: true
         });
+
+        await this.loadSettings();
 
         this.registerEvent(this.app.workspace.on("file-open", () => this.updateCurrent()));
         this.registerEvent(this.explorers.onLeafChange(leaf => this.updateCurrent(leaf)));
