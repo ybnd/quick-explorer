@@ -41,7 +41,7 @@ interface HoverEditor extends HoverPopover {
 
 
 // Global auto preview mode
-let autoPreview = true
+let autoPreview = undefined;
 
 export class FolderMenu extends PopupMenu implements HoverParent {
 

@@ -5,7 +5,7 @@ import {Explorer, hoverSource} from "./Explorer";
 import "./redom-jsx";
 import "./styles.scss"
 import { navigateFile } from "./file-info";
-import { App } from 'obsidian';
+import { App, PluginSettingTab, Setting } from 'obsidian';
 
 declare module "obsidian" {
     interface Workspace {
@@ -39,7 +39,7 @@ export default class QE extends Plugin {
     }
 
     async loadSettings() {
-      this.settings = Object.assign({}, { autoPreview: true }, await this.loadData())
+      this.settings = Object.assign({}, { autoPreview: false }, await this.loadData())
     }
 
     async saveSettings() {
@@ -52,6 +52,7 @@ export default class QE extends Plugin {
         });
 
         await this.loadSettings();
+        this.addSettingTab(new QEST(this.app, this));
 
         this.registerEvent(this.app.workspace.on("file-open", () => this.updateCurrent()));
         this.registerEvent(this.explorers.onLeafChange(leaf => this.updateCurrent(leaf)));
@@ -100,4 +101,32 @@ export default class QE extends Plugin {
         this.app.workspace.unregisterHoverLinkSource(hoverSource);
     }
 
+}
+
+
+export class QEST extends PluginSettingTab {
+  plugin: QE;
+
+  constructor(app: App, plugin: QE) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display(): void {
+    let { containerEl } = this;
+
+    containerEl.empty();
+
+    new Setting(containerEl)
+      .setName("Auto hover")
+      .setDesc("Whether to automatically open a preview when hovering over a file in the Quick Explorer. When disabled, press the Cmd/Ctrl key to display the preview (cfr. Page preview plugin)")
+      .addToggle((text) =>
+        text
+          .setValue(this.plugin.settings.autoPreview)
+          .onChange(async (value) => {
+            this.plugin.settings.autoPreview = value;
+            await this.plugin.saveSettings();
+          })
+      );
+  }
 }
