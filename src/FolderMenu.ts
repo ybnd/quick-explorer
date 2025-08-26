@@ -255,7 +255,8 @@ export class FolderMenu extends PopupMenu implements HoverParent {
             i.dom.addClass (file instanceof TFolder ? "is-qe-folder" : "is-qe-file");
             if (icon) i.setIcon(icon);
             if (file instanceof TFile) {
-                i.setTitle(file.basename);
+                const mc = this.app.metadataCache.getFileCache(file);
+                i.setTitle(mc?.frontmatter?.title ?? file.basename);
                 if (file.extension !== "md") i.dom.createDiv({text: file.extension, cls: ["nav-file-tag","qe-extension"]});
             } else if (file !== this.folder.parent) {
                 const count = this.fileCount(file);
